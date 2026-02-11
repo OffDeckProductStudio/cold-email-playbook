@@ -1,0 +1,38 @@
+name: Auto Label PR
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Auto-label based on branch prefix
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branchName = context.payload.pull_request.head.ref;
+            const prNumber = context.payload.pull_request.number;
+            
+            const prefixToLabel = {
+              'feature/': 'Feature',
+              'fix/': 'Fix',
+              'hotfix/': 'Hotfix',
+              'chore/': 'Chore'
+            };
+            
+            for (const [prefix, label] of Object.entries(prefixToLabel)) {
+              if (branchName.startsWith(prefix)) {
+                await github.rest.issues.addLabels({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: prNumber,
+                  labels: [label]
+                });
+                console.log(`Added label: ${label}`);
+                break;
+              }
+            }
